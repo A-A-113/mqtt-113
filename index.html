@@ -1,96 +1,417 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LabVIEW MQTT Live Monitor</title>
-<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>گزارش راه‌اندازی LabVIEW و MQTT</title>
+
 <style>
-:root{color-scheme:dark;--bg:#101820;--panel:#1b2835;--line:#34485b;--text:#eaf2f8;--muted:#a9bac9;--green:#32d583;--red:#ff6b6b;--blue:#61a8ff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;padding:22px}
-main{max-width:1100px;margin:auto}h1{font-size:23px;margin:0 0 18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:15px}
-.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.field{flex:1;min-width:210px}label{display:block;color:var(--muted);font-size:13px;margin-bottom:7px}
-input{width:100%;padding:11px;border-radius:8px;border:1px solid var(--line);background:#101a24;color:var(--text);direction:ltr}
-button{padding:11px 20px;border:0;border-radius:8px;background:#246fba;color:white;font-weight:bold;cursor:pointer}button.disconnect{background:#a83c46}
-.status{display:inline-flex;align-items:center;gap:8px;font-weight:bold}.dot{width:10px;height:10px;border-radius:50%;background:#8795a1}.dot.on{background:var(--green)}.dot.off{background:var(--red)}
-.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.metric{background:#101a24;padding:13px;border-radius:9px}.metric small{color:var(--muted)}.metric strong{display:block;font-size:23px;margin-top:8px;direction:ltr;text-align:right}
-.chartbox{height:360px;position:relative}pre{white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;background:#101a24;border-radius:8px;padding:12px;max-height:180px;overflow:auto;color:#c5d5e3;font-size:12px}
-.note{color:var(--muted);font-size:13px;line-height:1.8}
-@media(max-width:700px){.metrics{grid-template-columns:repeat(2,1fr)}.chartbox{height:280px}}
+*{box-sizing:border-box}
+body{
+    margin:0;
+    padding:25px;
+    background:#edf1f5;
+    color:#263445;
+    font-family:Tahoma,Arial,sans-serif;
+    line-height:2;
+}
+.container{
+    max-width:1100px;
+    margin:auto;
+    padding:35px;
+    background:white;
+    border-radius:12px;
+    box-shadow:0 4px 20px #0001;
+}
+h1{
+    color:#174f7e;
+    font-size:25px;
+    border-bottom:3px solid #1976b9;
+    padding-bottom:18px;
+}
+h2{
+    color:#1769aa;
+    font-size:20px;
+    margin-top:38px;
+    border-bottom:1px solid #dce4ec;
+    padding-bottom:8px;
+}
+h3{color:#31536f}
+pre{
+    direction:ltr;
+    text-align:left;
+    background:#17212f;
+    color:#e8f0fa;
+    padding:16px;
+    border-radius:8px;
+    overflow-x:auto;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+    font-family:Consolas,monospace;
+    line-height:1.7;
+}
+code{
+    direction:ltr;
+    background:#edf2f7;
+    color:#b12d48;
+    padding:3px 6px;
+    border-radius:4px;
+}
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin:15px 0;
+}
+th,td{
+    border:1px solid #dce4ec;
+    padding:10px;
+    text-align:right;
+}
+th{background:#eaf3fb;color:#174f7e}
+ul,ol{padding-right:25px}
+li{margin:5px 0}
+.note{
+    background:#fff8e9;
+    border-right:4px solid #e0a02c;
+    padding:12px 16px;
+    margin:18px 0;
+}
+.success{color:#16845b;font-weight:bold}
+a{color:#0875bd}
+.diagram{
+    direction:ltr;
+    text-align:center;
+    background:#f3f7fa;
+    border:1px solid #dce4ec;
+    padding:20px;
+    border-radius:8px;
+    white-space:pre-wrap;
+    font-family:Consolas,monospace;
+}
+@media(max-width:700px){
+    body{padding:8px}
+    .container{padding:18px}
+    h1{font-size:21px}
+    table{font-size:12px}
+}
+@media print{
+    body{background:white;padding:0}
+    .container{box-shadow:none}
+}
 </style>
 </head>
+
 <body>
-<main>
-<h1>مانیتور زنده MQTT ــ LabVIEW به Mosquitto</h1>
-<section class="panel">
-  <div class="row">
-    <div class="field"><label>آدرس WebSocket بروکر</label><input id="url" value="ws://localhost:9001"></div>
-    <div class="field"><label>Topic</label><input id="topic" value="myTopicName"></div>
-    <button id="connect">اتصال</button><button id="disconnect" class="disconnect">قطع اتصال</button>
-  </div>
-  <p class="note">این نسخه قالب باینری مشاهده‌شده در خروجی Mosquitto را می‌خواند: ۲۴ بایت سربرگ/متن و سپس ۸ بایت DBL با ترتیب Big Endian.</p>
-  <div class="status"><span id="dot" class="dot"></span><span id="status">قطع</span></div>
-</section>
-<section class="panel metrics">
-  <div class="metric"><small>مقدار فعلی</small><strong id="current">—</strong></div>
-  <div class="metric"><small>کمینه</small><strong id="min">—</strong></div>
-  <div class="metric"><small>بیشینه</small><strong id="max">—</strong></div>
-  <div class="metric"><small>تعداد نمونه</small><strong id="count">0</strong></div>
-</section>
-<section class="panel"><div class="chartbox"><canvas id="chart"></canvas></div></section>
-<section class="panel"><b>گزارش دریافت</b><pre id="log">آماده اتصال...</pre></section>
-</main>
-<script>
-(() => {
-  const $ = id => document.getElementById(id);
-  let client = null, count = 0, minVal = Infinity, maxVal = -Infinity;
-  const labels = [], values = [];
-  const chart = new Chart($('chart'), {
-    type:'line',
-    data:{labels, datasets:[{label:'DBL',data:values,borderColor:'#61a8ff',backgroundColor:'rgba(97,168,255,.13)',borderWidth:2,pointRadius:1,tension:.18,fill:true}]},
-    options:{responsive:true,maintainAspectRatio:false,animation:false,scales:{x:{ticks:{color:'#a9bac9',maxTicksLimit:12},grid:{color:'#34485b'}},y:{ticks:{color:'#a9bac9'},grid:{color:'#34485b'}}},plugins:{legend:{labels:{color:'#eaf2f8'}}}}
-  });
-  function log(s){$('log').textContent=(new Date().toLocaleTimeString()+'  '+s+'\n'+$('log').textContent).slice(0,5000)}
-  function setStatus(on,msg){$('dot').className='dot '+(on?'on':'off');$('status').textContent=msg}
-  function decodeLabVIEW(payload){
-    // Confirmed payload length = 32 bytes; DBL occupies bytes 24..31.
-    if(payload.length !== 32) throw new Error('طول Payload برابر '+payload.length+' بایت است؛ انتظار ۳۲ بایت می‌رود.');
-    const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
-    const value = view.getFloat64(24, false); // false = Big Endian
-    if(!Number.isFinite(value)) throw new Error('مقدار DBL معتبر نیست.');
-    return value;
-  }
-  function onMessage(topic,payload){
-    try{
-      const value=decodeLabVIEW(payload);
-      count++; minVal=Math.min(minVal,value); maxVal=Math.max(maxVal,value);
-      $('current').textContent=value.toFixed(6);
-      $('min').textContent=minVal.toFixed(6);
-      $('max').textContent=maxVal.toFixed(6);
-      $('count').textContent=count;
-      labels.push(new Date().toLocaleTimeString()); values.push(value);
-      if(values.length>300){values.shift();labels.shift()}
-      chart.update('none');
-      log(topic+' | '+value.toPrecision(10));
-    }catch(e){log('خطای Decode: '+e.message+' | HEX='+Array.from(payload).map(b=>b.toString(16).padStart(2,'0')).join(''))}
-  }
-  $('connect').onclick=()=>{
-    if(client) client.end(true);
-    const url=$('url').value.trim(), topic=$('topic').value.trim();
-    if(!url||!topic){log('URL و Topic را وارد کن.');return}
-    setStatus(false,'در حال اتصال...');
-    try{
-      client=mqtt.connect(url,{clean:true,connectTimeout:10000,reconnectPeriod:3000});
-      client.on('connect',()=>{setStatus(true,'متصل؛ در انتظار پیام');log('Connected: '+url);client.subscribe(topic,{qos:0},err=>{if(err)log('Subscribe error: '+err.message);else log('Subscribed: '+topic)})});
-      client.on('message',onMessage);
-      client.on('reconnect',()=>setStatus(false,'تلاش مجدد برای اتصال'));
-      client.on('close',()=>setStatus(false,'اتصال بسته شد'));
-      client.on('error',e=>log('MQTT error: '+e.message));
-    }catch(e){setStatus(false,'خطا');log(e.message)}
-  };
-  $('disconnect').onclick=()=>{if(client){client.end(true);client=null}setStatus(false,'قطع اتصال');log('Disconnected by user')};
-})();
-</script>
+<div class="container">
+
+<h1>گزارش مراحل راه‌اندازی ارتباط LabVIEW، Mosquitto و Web Browser با MQTT</h1>
+
+<h2>1. هدف پروژه</h2>
+
+<p>ایجاد ارتباط مستقیم بین LabVIEW و یک صفحه وب از طریق MQTT Broker به‌گونه‌ای که:</p>
+
+<ul>
+<li>LabVIEW یک مقدار تصادفی از نوع DBL تولید کند.</li>
+<li>مقدار را با MQTT به Mosquitto ارسال کند (Publish).</li>
+<li>صفحه وب مستقیماً از Mosquitto داده را دریافت کند (Subscribe).</li>
+<li>مقدار دریافتی به‌صورت نمودار زنده نمایش داده شود.</li>
+<li>مرورگر برای دریافت داده به LabVIEW وابسته نباشد.</li>
+</ul>
+
+<h2>2. معماری نهایی ارتباط</h2>
+
+<div class="diagram">
+              MQTT / TCP
+LabVIEW ----------------------&gt; Mosquitto Broker
+       Port 1883                       |
+                                       |
+                                       | MQTT over WebSocket
+                                       | Port 9001
+                                       |
+Browser &lt;------------------------------+
+         Subscribe: myTopicName
+</div>
+
+<p><b>نقش تجهیزات:</b></p>
+<ul>
+<li>LabVIEW: MQTT Publisher / Client</li>
+<li>Mosquitto: MQTT Broker</li>
+<li>Web Browser: MQTT Subscriber / Client</li>
+</ul>
+
+<h2>3. نرم‌افزارها و کتابخانه‌ها</h2>
+
+<h3>Broker</h3>
+<ul>
+<li>نام: Eclipse Mosquitto</li>
+<li>نوع: Open Source MQTT Broker</li>
+<li>سیستم‌عامل: Windows</li>
+<li>وب‌سایت: <a href="https://mosquitto.org/">https://mosquitto.org/</a></li>
+</ul>
+
+<h3>LabVIEW</h3>
+<p>کتابخانه‌های MQTT نصب‌شده از VIPM:</p>
+<ul>
+<li>MQTT Client</li>
+<li>MQTT Connection</li>
+<li>MQTT Control Packets</li>
+<li>MQTT TCP Connection</li>
+<li>MQTT Secured TCP Connection</li>
+<li>MQTT WebSockets Connection</li>
+<li>MQTT LocalQueue Connection</li>
+<li>سایر وابستگی‌های پکیج‌ها</li>
+</ul>
+
+<h3>ابزارهای تست</h3>
+<ul>
+<li>mosquitto_pub.exe</li>
+<li>mosquitto_sub.exe</li>
+<li>PowerShell</li>
+<li>MQTT Explorer (ابزار اختیاری)</li>
+</ul>
+
+<h2>4. تنظیمات Mosquitto</h2>
+
+<p>فایل تنظیمات:</p>
+<pre>C:\Program Files\mosquitto\mosquitto.conf</pre>
+
+<p>در انتهای فایل، تنظیمات زیر اضافه شد:</p>
+
+<pre>per_listener_settings false
+
+listener 1883 127.0.0.1
+protocol mqtt
+
+listener 9001 127.0.0.1
+protocol websockets
+
+allow_anonymous true</pre>
+
+<p><b>توضیحات تنظیمات:</b></p>
+
+<table>
+<tr><th>تنظیم</th><th>کاربرد</th></tr>
+<tr><td>1883</td><td>ارتباط MQTT معمولی</td></tr>
+<tr><td>9001</td><td>ارتباط MQTT از طریق WebSocket</td></tr>
+<tr><td>protocol mqtt</td><td>پروتکل استاندارد MQTT</td></tr>
+<tr><td>protocol websockets</td><td>انتقال MQTT روی WebSocket</td></tr>
+<tr><td>allow_anonymous true</td><td>اجازه اتصال بدون نام کاربری و رمز عبور</td></tr>
+<tr><td>127.0.0.1</td><td>محدود کردن Listener به همین کامپیوتر</td></tr>
+</table>
+
+<div class="note">
+<b>نکته امنیتی:</b>
+تنظیم فعلی برای آزمایش محلی است و برای بهره‌برداری صنعتی باید احراز هویت، ACL و تنظیمات امنیت شبکه انجام شود.
+</div>
+
+<h2>5. راه‌اندازی Broker</h2>
+<p>پس از ذخیره فایل تنظیمات:</p>
+<ol>
+<li>اجرای services.msc</li>
+<li>پیدا کردن Mosquitto Broker</li>
+<li>Restart کردن سرویس</li>
+<li>بررسی وضعیت Running</li>
+</ol>
+
+<h2>6. بررسی پورت‌های ارتباطی</h2>
+<p>دستور اجراشده در PowerShell:</p>
+
+<pre>netstat -ano | findstr "1883 9001"</pre>
+
+<p>نتیجه:</p>
+<pre>0.0.0.0:1883    LISTENING
+0.0.0.0:9001    LISTENING</pre>
+
+<p>هر دو پورت فعال شدند.</p>
+
+<h2>7. رفع مشکل احراز هویت</h2>
+
+<p>در ابتدا LabVIEW با خطای زیر مواجه شد:</p>
+
+<pre>MQTT Client.lvlib:Session.Client.lvclass:Send Packet.vi
+Server disconnected</pre>
+
+<p>برای بررسی اتصال، دستور زیر اجرا شد:</p>
+
+<pre>.\mosquitto_sub.exe -h 127.0.0.1 -p 1883 -t test/check -v -d</pre>
+
+<p>نتیجه اولیه:</p>
+
+<pre>Received CONNACK (5)
+Connection Refused: not authorised</pre>
+
+<p>علت: اتصال ناشناس مجاز نبود.</p>
+
+<p>با اضافه کردن تنظیمات زیر، اتصال LabVIEW و صفحه وب برقرار شد:</p>
+
+<pre>per_listener_settings false
+allow_anonymous true</pre>
+
+<h2>8. تنظیمات Publish در LabVIEW</h2>
+
+<p>نمونه Publish موجود در LabVIEW اجرا شد.</p>
+
+<p><b>تنظیمات:</b></p>
+
+<pre>Broker Address: localhost
+Port: 1883
+Topic: myTopicName
+Data Type: DBL</pre>
+
+<p>LabVIEW به‌صورت پیوسته عدد تصادفی تولید و Publish می‌کند.</p>
+
+<h2>9. تست دریافت اطلاعات از Broker</h2>
+
+<p>دستور:</p>
+
+<pre>cd "C:\Program Files\mosquitto"
+
+.\mosquitto_sub.exe -h localhost -p 1883 -t myTopicName -v</pre>
+
+<p>پیام‌های متوالی روی Topic موردنظر دریافت شدند.</p>
+
+<p>بنابراین Publish از LabVIEW به Mosquitto موفق بود.</p>
+
+<h2>10. اتصال مستقیم مرورگر به Mosquitto</h2>
+
+<p>مرورگر نمی‌تواند مستقیماً از MQTT/TCP روی پورت 1883 استفاده کند.</p>
+
+<p>بنابراین Listener دوم برای WebSocket تعریف شد:</p>
+
+<pre>ws://localhost:9001</pre>
+
+<p>در صفحه وب:</p>
+
+<pre>Broker URL: ws://localhost:9001
+Topic: myTopicName</pre>
+
+<p>مرورگر مستقیماً به Mosquitto متصل شد و Subscribe انجام داد.</p>
+
+<h2>11. تشخیص مشکل نمایش عدد در صفحه وب</h2>
+
+<p>با وجود برقراری اتصال مرورگر، عدد روی نمودار نمایش داده نمی‌شد.</p>
+
+<p>برای بررسی Payload دستور زیر اجرا شد:</p>
+
+<pre>.\mosquitto_sub.exe -h 127.0.0.1 -p 1883 -t myTopicName -F "%t | %x"</pre>
+
+<p>نمونه خروجی:</p>
+
+<pre>myTopicName |
+0000000a0014400a0e6e756d6265723a203020746f2031003fd89aa990d0d928</pre>
+
+<p><b>تحلیل ساختار Payload:</b></p>
+
+<table>
+<tr><th>بخش</th><th>طول</th></tr>
+<tr><td>سربرگ باینری</td><td>9 بایت</td></tr>
+<tr><td>متن number: 0 to 1</td><td>14 بایت</td></tr>
+<tr><td>جداکننده صفر</td><td>1 بایت</td></tr>
+<tr><td>مقدار DBL</td><td>8 بایت</td></tr>
+<tr><th>مجموع</th><th>32 بایت</th></tr>
+</table>
+
+<p>ساختار کلی:</p>
+
+<pre>[9 Bytes Header]
+[14 Bytes Description]
+[1 Byte Separator]
+[8 Bytes DBL]</pre>
+
+<p>مقدار DBL در ۸ بایت انتهایی قرار دارد.</p>
+
+<p><b>ترتیب بایت‌ها:</b></p>
+<pre>Big Endian</pre>
+
+<p><b>روش استخراج:</b></p>
+
+<pre>const view = new DataView(payload.buffer,
+                          payload.byteOffset,
+                          payload.byteLength);
+
+const value = view.getFloat64(24, false);</pre>
+
+<p>عدد 24 محل شروع DBL و false نشان‌دهنده Big Endian است.</p>
+
+<h2>12. اصلاح صفحه وب</h2>
+
+<p>نسخه اولیه صفحه وب از کتابخانه‌های زیر استفاده می‌کرد:</p>
+
+<ul>
+<li>MQTT.js برای ارتباط MQTT over WebSocket</li>
+<li>Chart.js برای رسم نمودار</li>
+</ul>
+
+<p>نسخه اصلاح‌شده:</p>
+
+<pre>LabVIEW_MQTT_Live_Monitor_DBL32BE.html</pre>
+
+<p>در نسخه اصلاح‌شده:</p>
+
+<ul>
+<li>اتصال به Mosquitto روی پورت 9001</li>
+<li>Subscribe روی Topic برابر myTopicName</li>
+<li>دریافت Payload باینری 32 بایتی</li>
+<li>استخراج DBL از بایت 24 تا 31</li>
+<li>تبدیل Big Endian به Float64</li>
+<li>نمایش مقدار لحظه‌ای</li>
+<li>محاسبه Min و Max</li>
+<li>شمارش نمونه‌ها</li>
+<li>رسم نمودار زنده</li>
+<li>ثبت پیام‌ها و خطاها در Log</li>
+</ul>
+
+<h2>13. وضعیت فعلی پروژه</h2>
+
+<table>
+<tr><th>بخش</th><th>وضعیت</th></tr>
+<tr><td>نصب Mosquitto</td><td class="success">انجام شده</td></tr>
+<tr><td>راه‌اندازی Broker</td><td class="success">انجام شده</td></tr>
+<tr><td>Listener پورت 1883</td><td class="success">فعال</td></tr>
+<tr><td>Listener پورت 9001</td><td class="success">فعال</td></tr>
+<tr><td>Publish از LabVIEW</td><td class="success">برقرار</td></tr>
+<tr><td>Subscribe از PowerShell</td><td class="success">برقرار</td></tr>
+<tr><td>اتصال مرورگر به Broker</td><td class="success">برقرار</td></tr>
+<tr><td>شناسایی قالب Payload</td><td class="success">انجام شده</td></tr>
+<tr><td>اصلاح Decoder صفحه وب</td><td class="success">انجام شده</td></tr>
+<tr><td>نمایش نهایی نمودار</td><td>در انتظار تأیید آزمایش نسخه اصلاح‌شده</td></tr>
+</table>
+
+<h2>14. کارهای پیشنهادی برای ادامه پروژه</h2>
+
+<ol>
+<li>تأیید عملکرد نمودار زنده در نسخه اصلاح‌شده HTML.</li>
+<li>بررسی نرخ ارسال پیام و تأخیر دریافت.</li>
+<li>اضافه کردن چندین Topic و چند نمودار مستقل.</li>
+<li>طراحی ساختار JSON استاندارد برای تبادل داده.</li>
+<li>اضافه کردن فرمان‌های کنترلی از مرورگر به LabVIEW.</li>
+<li>بررسی مدیریت قطع و وصل ارتباط MQTT.</li>
+<li>اضافه کردن نام کاربری، رمز عبور و ACL.</li>
+<li>راه‌اندازی ارتباط امن TLS برای استفاده شبکه‌ای.</li>
+<li>بررسی عملکرد در شبکه LAN و دسترسی از دستگاه‌های دیگر.</li>
+<li>طراحی HMI صنعتی و SCADA مبتنی بر MQTT.</li>
+</ol>
+
+<h2>15. لینک‌های مرجع</h2>
+
+<ul>
+<li>Mosquitto:
+<a href="https://mosquitto.org/" target="_blank">https://mosquitto.org/</a></li>
+
+<li>MQTT.js:
+<a href="https://github.com/mqttjs/MQTT.js" target="_blank">https://github.com/mqttjs/MQTT.js</a></li>
+
+<li>Chart.js:
+<a href="https://www.chartjs.org/" target="_blank">https://www.chartjs.org/</a></li>
+
+<li>LabVIEW Open Source MQTT Client:
+<a href="https://github.com/LabVIEW-Open-Source/MQTT-Client" target="_blank">https://github.com/LabVIEW-Open-Source/MQTT-Client</a></li>
+
+<li>VIPM:
+<a href="https://www.vipm.io/" target="_blank">https://www.vipm.io/</a></li>
+</ul>
+
+</div>
 </body>
 </html>
