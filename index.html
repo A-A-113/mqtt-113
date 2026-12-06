@@ -3,8 +3,8 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Industrial MQTT Monitor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LabVIEW MQTT Control Panel</title>
 
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -14,436 +14,811 @@
 
 body{
     margin:0;
-    background:#101923;
-    color:#e8f0f8;
-    font-family:Tahoma,Arial,sans-serif;
-}
-
-header{
-    background:#172838;
     padding:20px;
-    text-align:center;
-    border-bottom:2px solid #16a085;
+    font-family:Tahoma,Arial;
+    background:#101827;
+    color:#e5e7eb;
 }
 
-header h2{margin:0 0 8px;font-size:21px}
-header small{color:#8fa8ba}
+.container{max-width:1000px;margin:auto}
 
-.container{
-    max-width:1000px;
-    margin:auto;
-    padding:18px;
+.header,.section{
+    background:#192638;
+    border:1px solid #344b67;
+    border-radius:15px;
+    padding:20px;
+    margin-bottom:18px;
 }
 
-.panel{
-    background:#1b2b3b;
-    border:1px solid #30475b;
-    border-radius:12px;
-    padding:16px;
-    margin-bottom:16px;
+.header{
+    background:linear-gradient(120deg,#172b46,#203d60);
 }
 
-h3{
-    margin:0 0 14px;
-    color:#56c5b0;
-    font-size:16px;
-}
+h2{margin-top:0}
+h3{color:#93c5fd;margin-top:0}
 
-input{
-    width:100%;
-    padding:12px;
-    margin:5px 0 12px;
-    background:#101923;
-    border:1px solid #40576b;
-    color:white;
-    border-radius:7px;
-    direction:ltr;
-    font-size:14px;
-}
-
-button{
-    padding:12px 20px;
-    border:0;
-    border-radius:7px;
-    font-weight:bold;
-    cursor:pointer;
-    margin:4px;
-}
-
-.connect{background:#16a085;color:white}
-.disconnect{background:#b94b4b;color:white}
-
-.status{
+.connection{
     display:flex;
     align-items:center;
     gap:10px;
-    font-size:14px;
+    font-size:13px;
 }
 
 .dot{
     width:11px;
     height:11px;
     border-radius:50%;
-    background:#e05252;
+    background:#ef4444;
 }
 
-.online{background:#24d18a}
-
-.value-box{
-    text-align:center;
-    padding:25px 10px;
+.dot.online{
+    background:#22c55e;
+    box-shadow:0 0 10px #22c55e;
 }
 
-.value{
-    font-size:clamp(38px,10vw,65px);
-    color:#25d9a1;
-    font-weight:bold;
-    direction:ltr;
-    overflow-wrap:anywhere;
+.devices{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:15px;
 }
 
-.unit{color:#91a9bb;margin-top:8px}
+.device{
+    background:#223248;
+    border:1px solid #344b67;
+    border-radius:12px;
+    padding:18px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
 
-.grid{
+.device-name{font-weight:bold}
+
+.device-state{
+    font-size:12px;
+    margin-top:8px;
+    color:#94a3b8;
+}
+
+.switch{
+    position:relative;
+    width:65px;
+    height:34px;
+    border:0;
+    border-radius:30px;
+    background:#475569;
+    cursor:pointer;
+    transition:.2s;
+}
+
+.switch::after{
+    content:"";
+    position:absolute;
+    top:4px;
+    right:4px;
+    width:26px;
+    height:26px;
+    border-radius:50%;
+    background:white;
+    transition:.2s;
+}
+
+.switch.on{background:#16a34a}
+.switch.on::after{right:35px}
+
+.switch:disabled{
+    opacity:.35;
+    cursor:not-allowed;
+}
+
+.switch-label{
+    position:absolute;
+    left:7px;
+    top:10px;
+    font-size:10px;
+    color:white;
+}
+
+.switch.on .switch-label{
+    left:auto;
+    right:8px;
+}
+
+.info-grid{
     display:grid;
     grid-template-columns:repeat(3,1fr);
     gap:12px;
 }
 
-.stat{
-    background:#142230;
-    border-radius:9px;
-    padding:17px 8px;
+.info-box{
+    background:#223248;
+    padding:15px;
+    border-radius:10px;
     text-align:center;
 }
 
-.stat label{
+.info-box small{
     display:block;
-    color:#90a9bb;
-    font-size:12px;
+    color:#94a3b8;
     margin-bottom:8px;
 }
 
-.stat strong{
-    font-size:20px;
-    direction:ltr;
-    display:block;
+.info-box strong{
+    font-size:19px;
+    color:#38bdf8;
 }
 
-.chart-container{
-    height:280px;
-    direction:ltr;
-}
+.chart-container{height:280px}
 
 .log{
-    background:#101923;
-    color:#9bb2c4;
-    border-radius:7px;
+    background:#0b1220;
+    border:1px solid #273449;
+    border-radius:10px;
     padding:12px;
-    height:110px;
+    height:150px;
     overflow:auto;
     direction:ltr;
     text-align:left;
-    font:12px Consolas,monospace;
-}
-
-.footer{
-    text-align:center;
-    color:#71899c;
-    font-size:11px;
-    padding:20px;
+    font-size:12px;
+    line-height:1.8;
+    color:#a7f3d0;
 }
 
 @media(max-width:600px){
-    .container{padding:10px}
-    .grid{gap:7px}
-    .stat{padding:13px 4px}
-    .stat strong{font-size:16px}
-    .panel{padding:13px}
-    .chart-container{height:240px}
-    button{width:100%;margin:5px 0}
+    body{padding:10px}
+    .devices{grid-template-columns:1fr}
+    .info-grid{grid-template-columns:1fr}
 }
 </style>
 </head>
 
 <body>
 
-<header>
-    <h2>MQTT Industrial Monitor</h2>
-    <small>LabVIEW Cloud Monitoring Panel</small>
-</header>
-
 <div class="container">
 
-    <div class="panel">
-        <h3>تنظیمات ارتباط</h3>
+<div class="header">
+    <h2>پنل کنترل و مانیتورینگ صنعتی</h2>
 
-        <label>Broker WebSocket Address</label>
-        <input id="broker"
-        value="wss://broker.emqx.io:8084/mqtt">
-
-        <label>MQTT Topic</label>
-        <input id="topic"
-        value="amin/project113/labview/data">
-
-        <button class="connect" onclick="connectMQTT()">
-            اتصال به Broker
-        </button>
-
-        <button class="disconnect" onclick="disconnectMQTT()">
-            قطع اتصال
-        </button>
-
-        <div class="status">
-            <span class="dot" id="dot"></span>
-            <span id="status">قطع ارتباط</span>
-        </div>
+    <div class="connection">
+        <span class="dot" id="connectionDot"></span>
+        <span id="connectionText">در حال اتصال...</span>
     </div>
-
-    <div class="panel value-box">
-        <h3>مقدار لحظه‌ای</h3>
-        <div class="value" id="value">---</div>
-        <div class="unit">DBL / Float64</div>
-    </div>
-
-    <div class="grid">
-        <div class="stat">
-            <label>Minimum</label>
-            <strong id="min">---</strong>
-        </div>
-
-        <div class="stat">
-            <label>Maximum</label>
-            <strong id="max">---</strong>
-        </div>
-
-        <div class="stat">
-            <label>Samples</label>
-            <strong id="count">0</strong>
-        </div>
-    </div>
-
-    <div class="panel" style="margin-top:16px">
-        <h3>نمودار زنده</h3>
-        <div class="chart-container">
-            <canvas id="chart"></canvas>
-        </div>
-    </div>
-
-    <div class="panel">
-        <h3>ارتباط و پیام‌ها</h3>
-        <div class="log" id="log">System initialized...</div>
-    </div>
-
 </div>
 
-<div class="footer">
-    MQTT Cloud Monitor | LabVIEW + EMQX
+<div class="section">
+    <h3>کنترل تجهیزات</h3>
+
+    <div class="devices">
+
+        <div class="device">
+            <div>
+                <div class="device-name">دستگاه 1</div>
+                <div class="device-state" id="state1">OFF</div>
+            </div>
+            <button class="switch" id="switch1"
+                onclick="toggleDevice(0)" disabled>
+                <span class="switch-label">OFF</span>
+            </button>
+        </div>
+
+        <div class="device">
+            <div>
+                <div class="device-name">دستگاه 2</div>
+                <div class="device-state" id="state2">OFF</div>
+            </div>
+            <button class="switch" id="switch2"
+                onclick="toggleDevice(1)" disabled>
+                <span class="switch-label">OFF</span>
+            </button>
+        </div>
+
+        <div class="device">
+            <div>
+                <div class="device-name">دستگاه 3</div>
+                <div class="device-state" id="state3">OFF</div>
+            </div>
+            <button class="switch" id="switch3"
+                onclick="toggleDevice(2)" disabled>
+                <span class="switch-label">OFF</span>
+            </button>
+        </div>
+
+        <div class="device">
+            <div>
+                <div class="device-name">دستگاه 4</div>
+                <div class="device-state" id="state4">OFF</div>
+            </div>
+            <button class="switch" id="switch4"
+                onclick="toggleDevice(3)" disabled>
+                <span class="switch-label">OFF</span>
+            </button>
+        </div>
+
+    </div>
+</div>
+
+<div class="section">
+    <h3>مانیتورینگ داده LabVIEW</h3>
+
+    <div class="info-grid">
+        <div class="info-box">
+            <small>مقدار فعلی</small>
+            <strong id="currentValue">---</strong>
+        </div>
+
+        <div class="info-box">
+            <small>حداقل</small>
+            <strong id="minValue">---</strong>
+        </div>
+
+        <div class="info-box">
+            <small>حداکثر</small>
+            <strong id="maxValue">---</strong>
+        </div>
+    </div>
+
+    <br>
+
+    <div class="chart-container">
+        <canvas id="chart"></canvas>
+    </div>
+</div>
+
+<div class="section">
+    <h3>گزارش ارتباط</h3>
+    <div class="log" id="log"></div>
+</div>
+
 </div>
 
 <script>
 
+// ======================================
+// MQTT CONFIGURATION
+// ======================================
+
+const BROKER_URL = "wss://broker.emqx.io:8084/mqtt";
+
+const TOPIC_COMMAND =
+"amin/project113/labview/cmd";
+
+const TOPIC_STATUS =
+"amin/project113/labview/status";
+
+const TOPIC_DATA =
+"amin/project113/labview/data";
+
+// ======================================
+// OPENSERIALIZER HEADER
+// EXACT 28 BYTES FROM LABVIEW CAPTURE
+// ======================================
+
+const SERIALIZER_HEADER = Uint8Array.from([
+    0x00,0x00,0x00,0x0c,
+    0x00,0x18,
+    0x00,0x40,
+    0x00,0x01,
+    0xff,0xff,0xff,0xff,
+    0x00,0x0e,
+    0x40,0x21,
+    0x09,
+    0x50,0x75,0x62,0x6c,
+    0x69,0x73,0x68,0x65,0x64
+]);
+
+// ======================================
+// VARIABLES
+// ======================================
+
+let states = [false,false,false,false];
+
 let client = null;
-let sampleCount = 0;
+
 let minValue = Infinity;
 let maxValue = -Infinity;
+let dataCount = 0;
 
-const MAX_POINTS = 100;
+let chart = null;
 
-const ctx = document.getElementById('chart');
+// ======================================
+// LOG
+// ======================================
 
-const chart = new Chart(ctx,{
-    type:'line',
-    data:{
-        labels:[],
-        datasets:[{
-            label:'Live DBL',
-            data:[],
-            borderColor:'#25d9a1',
-            backgroundColor:'rgba(37,217,161,0.10)',
-            borderWidth:2,
-            pointRadius:0,
-            fill:true,
-            tension:0.25
-        }]
-    },
-    options:{
-        responsive:true,
-        maintainAspectRatio:false,
-        animation:false,
-        scales:{
-            x:{
-                ticks:{color:'#91a9bb',maxTicksLimit:6},
-                grid:{color:'#30475b'}
-            },
-            y:{
-                ticks:{color:'#91a9bb'},
-                grid:{color:'#30475b'}
-            }
-        },
-        plugins:{
-            legend:{labels:{color:'#e8f0f8'}}
+function log(message){
+
+    const box = document.getElementById("log");
+
+    const time = new Date().toLocaleTimeString("fa-IR");
+
+    box.innerHTML += time + " | " + message + "<br>";
+
+    box.scrollTop = box.scrollHeight;
+}
+
+// ======================================
+// HEX CONVERSION
+// ======================================
+
+function toHex(bytes){
+
+    return Array.from(bytes)
+        .map(b => b.toString(16).padStart(2,"0"))
+        .join("");
+}
+
+// ======================================
+// ENCODE BOOLEAN ARRAY
+// OPENSERIALIZER FORMAT
+// ======================================
+
+function encodeBooleanArray(array){
+
+    const count = array.length;
+
+    const totalLength = 28 + 4 + count;
+
+    const payload = new Uint8Array(totalLength);
+
+    // Fixed Serializer Header
+    payload.set(SERIALIZER_HEADER,0);
+
+    // Array length: UINT32 BIG ENDIAN
+    const view = new DataView(payload.buffer);
+
+    view.setUint32(28,count,false);
+
+    // Boolean values: 1 byte each
+    for(let i=0;i<count;i++){
+
+        payload[32+i] = array[i] ? 1 : 0;
+    }
+
+    return payload;
+}
+
+// ======================================
+// DECODE BOOLEAN ARRAY
+// ======================================
+
+function decodeBooleanArray(payload){
+
+    if(payload.length < 32){
+
+        throw new Error("Payload too short");
+    }
+
+    // Validate fixed header
+    for(let i=0;i<28;i++){
+
+        if(payload[i] !== SERIALIZER_HEADER[i]){
+
+            throw new Error("Serializer header mismatch");
         }
     }
-});
 
-function logMessage(message){
-    const box=document.getElementById('log');
-    const time=new Date().toLocaleTimeString();
-    box.innerHTML +=
-        '<div>'+time+' | '+message+'</div>';
-    box.scrollTop=box.scrollHeight;
-}
+    const view = new DataView(
+        payload.buffer,
+        payload.byteOffset,
+        payload.byteLength
+    );
 
-function setStatus(message,online){
-    document.getElementById('status').innerText=message;
-    document.getElementById('dot').className=
-        online?'dot online':'dot';
-}
+    // UINT32 BIG ENDIAN
+    const count = view.getUint32(28,false);
 
-function connectMQTT(){
+    if(payload.length !== 32 + count){
 
-    if(client){
-        client.end(true);
-        client=null;
+        throw new Error("Invalid array length");
     }
 
-    const broker=
-        document.getElementById('broker').value.trim();
+    const result = [];
 
-    const topic=
-        document.getElementById('topic').value.trim();
+    for(let i=0;i<count;i++){
 
-    if(!broker || !topic){
-        logMessage('Broker address or Topic is empty');
+        const value = payload[32+i];
+
+        if(value !== 0 && value !== 1){
+
+            throw new Error("Invalid Boolean byte");
+        }
+
+        result.push(value === 1);
+    }
+
+    return result;
+}
+
+// ======================================
+// BUTTON DISPLAY
+// ======================================
+
+function updateButtons(){
+
+    const connected = client && client.connected;
+
+    for(let i=0;i<4;i++){
+
+        const button =
+            document.getElementById("switch"+(i+1));
+
+        const stateText =
+            document.getElementById("state"+(i+1));
+
+        button.disabled = !connected;
+
+        button.classList.toggle("on",states[i]);
+
+        button.querySelector(".switch-label").innerText =
+            states[i] ? "ON" : "OFF";
+
+        stateText.innerText =
+            states[i] ? "ON" : "OFF";
+
+        stateText.style.color =
+            states[i] ? "#4ade80" : "#94a3b8";
+    }
+}
+
+// ======================================
+// CONNECTION STATUS
+// ======================================
+
+function setConnection(connected){
+
+    document.getElementById("connectionDot")
+        .classList.toggle("online",connected);
+
+    document.getElementById("connectionText")
+        .innerText = connected
+        ? "متصل به MQTT Broker"
+        : "ارتباط قطع است";
+
+    updateButtons();
+}
+
+// ======================================
+// PUBLISH BOOLEAN ARRAY
+// ======================================
+
+function publishStates(){
+
+    if(!client || !client.connected){
+
+        log("MQTT disconnected");
+
         return;
     }
 
-    setStatus('در حال اتصال...',false);
-    logMessage('Connecting to '+broker);
+    const payload = encodeBooleanArray(states);
+
+    log("TX HEX: " + toHex(payload));
+
+    client.publish(
+        TOPIC_COMMAND,
+        payload,
+        {
+            qos:0,
+            retain:false
+        },
+        function(error){
+
+            if(error){
+
+                log("Publish Error: " + error.message);
+
+            }else{
+
+                log("Command Published Successfully");
+            }
+        }
+    );
+}
+
+// ======================================
+// BUTTON CLICK
+// ======================================
+
+function toggleDevice(index){
+
+    if(!client || !client.connected){
+
+        log("MQTT is not connected");
+
+        return;
+    }
+
+    states[index] = !states[index];
+
+    updateButtons();
+
+    publishStates();
+}
+
+// ======================================
+// RECEIVE DEVICE STATUS
+// ======================================
+
+function receiveStatus(payload){
 
     try{
-        client=mqtt.connect(broker,{
-            clean:true,
-            connectTimeout:10000,
-            reconnectPeriod:3000,
-            keepalive:30
-        });
 
-        client.on('connect',function(){
+        const received = decodeBooleanArray(payload);
 
-            setStatus('متصل به Broker',true);
-            logMessage('MQTT Connected');
+        if(received.length !== 4){
 
-            client.subscribe(topic,function(error){
-                if(error){
-                    logMessage('Subscribe Error: '+error.message);
-                }else{
-                    logMessage('Subscribed: '+topic);
-                }
-            });
-        });
+            log("Status array must contain 4 elements");
 
-        client.on('message',function(receivedTopic,payload){
+            return;
+        }
 
-            try{
-                const data=new Uint8Array(payload);
+        states = received;
 
-                if(data.length!==32){
-                    logMessage(
-                        'Invalid payload length: '+data.length
-                    );
-                    return;
-                }
+        updateButtons();
 
-                const view=new DataView(
-                    data.buffer,
-                    data.byteOffset,
-                    data.byteLength
-                );
-
-                // DBL is stored at byte offset 24
-                // Big Endian
-                const value=view.getFloat64(24,false);
-
-                if(!Number.isFinite(value)){
-                    logMessage('Invalid DBL value');
-                    return;
-                }
-
-                updateDisplay(value);
-
-            }catch(error){
-                logMessage('Decode Error: '+error.message);
-            }
-        });
-
-        client.on('reconnect',function(){
-            setStatus('تلاش مجدد برای اتصال...',false);
-            logMessage('Reconnecting...');
-        });
-
-        client.on('offline',function(){
-            setStatus('ارتباط قطع شده',false);
-            logMessage('Client Offline');
-        });
-
-        client.on('error',function(error){
-            logMessage('MQTT Error: '+error.message);
-        });
-
-        client.on('close',function(){
-            setStatus('قطع ارتباط',false);
-            logMessage('Connection Closed');
-        });
+        log("RX STATUS: " + states.join(","));
 
     }catch(error){
-        setStatus('خطا در اتصال',false);
-        logMessage(error.message);
+
+        log("Status Decode Error: " + error.message);
+
+        log("STATUS HEX: " + toHex(payload));
     }
 }
 
-function disconnectMQTT(){
-    if(client){
-        client.end(true);
-        client=null;
-    }
+// ======================================
+// RECEIVE DBL DATA
+// OLD 32 BYTE FORMAT
+// ======================================
 
-    setStatus('قطع ارتباط',false);
-    logMessage('Disconnected by user');
+function receiveData(payload){
+
+    try{
+
+        if(payload.length !== 32){
+
+            log("Unexpected DBL length: " + payload.length);
+
+            return;
+        }
+
+        const view = new DataView(
+            payload.buffer,
+            payload.byteOffset,
+            payload.byteLength
+        );
+
+        const value = view.getFloat64(24,false);
+
+        if(!Number.isFinite(value)) return;
+
+        updateChart(value);
+
+    }catch(error){
+
+        log("Data Error: " + error.message);
+    }
 }
 
-function updateDisplay(value){
+// ======================================
+// MQTT CONNECT
+// ======================================
 
-    sampleCount++;
+function connectMQTT(){
 
-    minValue=Math.min(minValue,value);
-    maxValue=Math.max(maxValue,value);
+    if(typeof mqtt === "undefined"){
 
-    document.getElementById('value').innerText=
-        value.toFixed(5);
+        log("MQTT.js library not loaded");
 
-    document.getElementById('min').innerText=
-        minValue.toFixed(5);
+        document.getElementById("connectionText")
+            .innerText = "کتابخانه MQTT بارگذاری نشده است";
 
-    document.getElementById('max').innerText=
-        maxValue.toFixed(5);
+        return;
+    }
 
-    document.getElementById('count').innerText=
-        sampleCount;
+    log("Connecting to Broker...");
 
-    const now=new Date().toLocaleTimeString();
+    client = mqtt.connect(BROKER_URL,{
 
-    chart.data.labels.push(now);
+        clientId:
+            "WebPanel_" +
+            Math.random().toString(16).substring(2,12),
+
+        clean:true,
+
+        connectTimeout:10000,
+
+        reconnectPeriod:3000
+    });
+
+    client.on("connect",function(){
+
+        log("MQTT Connected");
+
+        setConnection(true);
+
+        client.subscribe(
+            [TOPIC_STATUS,TOPIC_DATA],
+            {qos:0},
+            function(error){
+
+                if(error){
+
+                    log("Subscribe Error: "+error.message);
+
+                }else{
+
+                    log("Subscribed to status and data");
+                }
+            }
+        );
+    });
+
+    client.on("message",function(topic,payload){
+
+        if(topic === TOPIC_STATUS){
+
+            receiveStatus(payload);
+
+        }else if(topic === TOPIC_DATA){
+
+            receiveData(payload);
+        }
+    });
+
+    client.on("reconnect",function(){
+
+        setConnection(false);
+
+        log("Reconnecting...");
+    });
+
+    client.on("offline",function(){
+
+        setConnection(false);
+
+        log("MQTT Offline");
+    });
+
+    client.on("close",function(){
+
+        setConnection(false);
+
+        log("MQTT Connection Closed");
+    });
+
+    client.on("error",function(error){
+
+        log("MQTT Error: "+error.message);
+
+        setConnection(false);
+    });
+}
+
+// ======================================
+// CHART
+// ======================================
+
+function initializeChart(){
+
+    if(typeof Chart === "undefined"){
+
+        log("Chart.js not loaded");
+
+        return;
+    }
+
+    chart = new Chart(
+        document.getElementById("chart"),
+        {
+            type:"line",
+
+            data:{
+                labels:[],
+
+                datasets:[{
+                    label:"LabVIEW DBL",
+
+                    data:[],
+
+                    borderColor:"#38bdf8",
+
+                    backgroundColor:"rgba(56,189,248,0.12)",
+
+                    borderWidth:2,
+
+                    pointRadius:0,
+
+                    tension:0.25,
+
+                    fill:true
+                }]
+            },
+
+            options:{
+                responsive:true,
+
+                maintainAspectRatio:false,
+
+                animation:false,
+
+                scales:{
+                    x:{
+                        ticks:{
+                            color:"#94a3b8",
+                            maxTicksLimit:8
+                        },
+                        grid:{
+                            color:"#26364b"
+                        }
+                    },
+
+                    y:{
+                        ticks:{
+                            color:"#94a3b8"
+                        },
+                        grid:{
+                            color:"#26364b"
+                        }
+                    }
+                },
+
+                plugins:{
+                    legend:{
+                        labels:{
+                            color:"#e5e7eb"
+                        }
+                    }
+                }
+            }
+        }
+    );
+}
+
+function updateChart(value){
+
+    if(!chart) return;
+
+    dataCount++;
+
+    minValue = Math.min(minValue,value);
+
+    maxValue = Math.max(maxValue,value);
+
+    document.getElementById("currentValue").innerText =
+        value.toFixed(4);
+
+    document.getElementById("minValue").innerText =
+        minValue.toFixed(4);
+
+    document.getElementById("maxValue").innerText =
+        maxValue.toFixed(4);
+
+    chart.data.labels.push(dataCount);
+
     chart.data.datasets[0].data.push(value);
 
-    if(chart.data.labels.length>MAX_POINTS){
+    if(chart.data.labels.length > 100){
+
         chart.data.labels.shift();
+
         chart.data.datasets[0].data.shift();
     }
 
-    chart.update('none');
+    chart.update("none");
 }
+
+// ======================================
+// PAGE LOAD
+// ======================================
+
+window.addEventListener("load",function(){
+
+    initializeChart();
+
+    updateButtons();
+
+    connectMQTT();
+
+});
 
 </script>
 
