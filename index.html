@@ -3,250 +3,326 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>پنل کنترل صنعتی</title>
+<title>پنل کنترل — Project 113</title>
 
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
 <style>
 :root{
-    --bg-1:#0a0e1a;
-    --bg-2:#0f172a;
-    --card:#151f33;
-    --card-2:#1a2740;
-    --border:#243452;
-    --border-glow:#2f4a75;
-    --primary:#38bdf8;
-    --primary-2:#0ea5e9;
-    --success:#22c55e;
+    --bg:#eaeef4;
+    --bg-2:#dfe5ee;
+    --surface:#eaeef4;
+    --surface-raised:#f4f7fb;
+    --surface-sunken:#dde3ec;
+
+    --shadow-light:#ffffff;
+    --shadow-dark:#c5cdd9;
+
+    --ink:#1f2a3a;
+    --ink-2:#4a5568;
+    --muted:#8895a8;
+
+    --accent:#3b82f6;
+    --accent-soft:#dbeafe;
+    --success:#10b981;
+    --success-soft:#d1fae5;
     --danger:#ef4444;
-    --warning:#f59e0b;
-    --text:#e2e8f0;
-    --muted:#94a3b8;
-    --shadow:0 8px 32px rgba(0,0,0,.4);
-    --glow:0 0 24px rgba(56,189,248,.3);
+    --danger-soft:#fee2e2;
+    --warn:#f59e0b;
+    --warn-soft:#fef3c7;
+
+    --radius-lg:24px;
+    --radius-md:16px;
+    --radius-sm:12px;
+
+    --font-fa:'Vazirmatn',Tahoma,sans-serif;
+    --font-mono:'Space Grotesk','Consolas',monospace;
 }
 
-*{box-sizing:border-box}
+*{box-sizing:border-box;margin:0;padding:0}
 
 html,body{
-    margin:0;
-    padding:0;
     min-height:100vh;
-    font-family:'Vazirmatn',Tahoma,Arial,sans-serif;
-    background:
-        radial-gradient(circle at 20% 0%, rgba(56,189,248,.15), transparent 40%),
-        radial-gradient(circle at 80% 100%, rgba(139,92,246,.12), transparent 40%),
-        linear-gradient(180deg, var(--bg-1), var(--bg-2));
-    background-attachment:fixed;
-    color:var(--text);
+    font-family:var(--font-fa);
+    color:var(--ink);
+    background:var(--bg);
     line-height:1.7;
+    overflow-x:hidden;
 }
 
 body{
-    padding:24px;
+    padding:32px 24px;
+    background:
+        radial-gradient(ellipse at 15% 0%, rgba(59,130,246,.08), transparent 50%),
+        radial-gradient(ellipse at 85% 100%, rgba(16,185,129,.08), transparent 50%),
+        var(--bg);
+    background-attachment:fixed;
 }
 
 .container{
-    max-width:1080px;
+    max-width:1100px;
     margin:auto;
 }
 
-/* ================= HEADER ================= */
+/* ════════════════
+   HEADER
+   ════════════════ */
 
 .header{
-    position:relative;
-    background:linear-gradient(135deg, #0f2942 0%, #1e3a5f 50%, #1a2740 100%);
-    border:1px solid var(--border-glow);
-    border-radius:20px;
-    padding:28px 32px;
-    margin-bottom:22px;
-    box-shadow:var(--shadow), 0 0 60px rgba(56,189,248,.08);
-    overflow:hidden;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:24px;
+    margin-bottom:32px;
+    padding:8px 4px;
+    flex-wrap:wrap;
 }
 
-.header::before{
+.brand{
+    display:flex;
+    align-items:center;
+    gap:16px;
+}
+
+.brand-mark{
+    width:52px;
+    height:52px;
+    border-radius:16px;
+    background:linear-gradient(135deg, #1e293b, #334155);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    box-shadow:
+        6px 6px 12px var(--shadow-dark),
+        -6px -6px 12px var(--shadow-light);
+}
+
+.brand-mark::after{
     content:"";
     position:absolute;
-    top:-50%; right:-50%;
-    width:200%; height:200%;
-    background:radial-gradient(circle, rgba(56,189,248,.15) 0%, transparent 60%);
-    animation:float 15s ease-in-out infinite;
-    pointer-events:none;
+    inset:0;
+    border-radius:16px;
+    background:linear-gradient(135deg, rgba(59,130,246,.4), transparent 60%);
 }
 
-@keyframes float{
-    0%,100%{transform:translate(0,0) scale(1)}
-    50%{transform:translate(-10%,10%) scale(1.1)}
-}
-
-.header h1{
+.brand-mark span{
     position:relative;
-    margin:0 0 6px;
-    font-size:24px;
+    z-index:1;
+    color:#fff;
+    font-family:var(--font-mono);
+    font-weight:700;
+    font-size:18px;
+    letter-spacing:-1px;
+}
+
+.brand-text h1{
+    font-size:20px;
     font-weight:700;
     letter-spacing:-.3px;
-    background:linear-gradient(90deg, #fff, #93c5fd);
-    -webkit-background-clip:text;
-    -webkit-text-fill-color:transparent;
-    background-clip:text;
+    color:var(--ink);
+    line-height:1.3;
 }
 
-.header .subtitle{
-    position:relative;
-    font-size:13px;
+.brand-text p{
+    font-family:var(--font-mono);
+    font-size:11px;
     color:var(--muted);
-    margin-bottom:16px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    margin-top:2px;
 }
 
-.status-bar{
-    position:relative;
+/* ─── status indicators ─── */
+
+.status-cluster{
     display:flex;
-    flex-wrap:wrap;
     gap:14px;
+    flex-wrap:wrap;
 }
 
-.status-pill{
-    display:inline-flex;
-    align-items:center;
-    gap:9px;
-    padding:8px 16px;
-    background:rgba(15,23,42,.6);
-    border:1px solid var(--border);
-    border-radius:100px;
-    font-size:13px;
-    font-weight:500;
-    backdrop-filter:blur(10px);
-    transition:.3s;
-}
-
-.status-pill.online{
-    border-color:rgba(34,197,94,.4);
-    background:rgba(34,197,94,.1);
-}
-
-.status-pill.offline{
-    border-color:rgba(239,68,68,.4);
-    background:rgba(239,68,68,.1);
-}
-
-.status-pill.pending{
-    border-color:rgba(245,158,11,.4);
-    background:rgba(245,158,11,.1);
-}
-
-.dot{
-    width:10px;
-    height:10px;
-    border-radius:50%;
-    background:var(--danger);
-    transition:.3s;
-    flex-shrink:0;
-}
-
-.dot.online{
-    background:var(--success);
-    box-shadow:0 0 12px var(--success);
-    animation:pulse 2s infinite;
-}
-
-.dot.pending{
-    background:var(--warning);
-    box-shadow:0 0 12px var(--warning);
-    animation:pulse 1.2s infinite;
-}
-
-@keyframes pulse{
-    0%,100%{opacity:1;transform:scale(1)}
-    50%{opacity:.7;transform:scale(1.2)}
-}
-
-/* ================= CARDS ================= */
-
-.section{
-    background:linear-gradient(180deg, var(--card), var(--card-2));
-    border:1px solid var(--border);
-    border-radius:18px;
-    padding:24px;
-    margin-bottom:20px;
-    box-shadow:var(--shadow);
-    transition:.3s;
-}
-
-.section:hover{
-    border-color:var(--border-glow);
-}
-
-.section-title{
+.status-chip{
     display:flex;
     align-items:center;
     gap:12px;
-    margin:0 0 20px;
-    font-size:16px;
+    padding:12px 20px;
+    border-radius:var(--radius-md);
+    background:var(--surface);
+    box-shadow:
+        4px 4px 10px var(--shadow-dark),
+        -4px -4px 10px var(--shadow-light);
+    transition:.3s;
+    font-size:13px;
     font-weight:600;
-    color:#cbd5e1;
+    color:var(--ink-2);
 }
 
-.section-title .icon{
-    display:inline-flex;
+.status-chip .pulse{
+    position:relative;
+    width:9px;
+    height:9px;
+    border-radius:50%;
+    background:var(--muted);
+    flex-shrink:0;
+}
+
+.status-chip.online .pulse{
+    background:var(--success);
+}
+
+.status-chip.online .pulse::after{
+    content:"";
+    position:absolute;
+    inset:-4px;
+    border-radius:50%;
+    border:2px solid var(--success);
+    animation:pulse-ring 2s infinite;
+}
+
+.status-chip.pending .pulse{
+    background:var(--warn);
+}
+
+.status-chip.pending .pulse::after{
+    content:"";
+    position:absolute;
+    inset:-4px;
+    border-radius:50%;
+    border:2px solid var(--warn);
+    animation:pulse-ring 1.2s infinite;
+}
+
+.status-chip.offline .pulse{
+    background:var(--danger);
+}
+
+@keyframes pulse-ring{
+    0%{transform:scale(1);opacity:.7}
+    100%{transform:scale(2.4);opacity:0}
+}
+
+.status-chip .label{
+    font-family:var(--font-mono);
+    font-size:10px;
+    color:var(--muted);
+    letter-spacing:1px;
+    text-transform:uppercase;
+    margin-bottom:2px;
+    font-weight:600;
+}
+
+/* ════════════════
+   CARD (neumorphic)
+   ════════════════ */
+
+.card{
+    background:var(--surface);
+    border-radius:var(--radius-lg);
+    padding:28px;
+    margin-bottom:22px;
+    box-shadow:
+        8px 8px 20px var(--shadow-dark),
+        -8px -8px 20px var(--shadow-light);
+}
+
+.card-head{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    margin-bottom:24px;
+}
+
+.card-head .badge{
+    width:40px;
+    height:40px;
+    border-radius:12px;
+    background:var(--surface);
+    box-shadow:
+        inset 2px 2px 5px var(--shadow-dark),
+        inset -2px -2px 5px var(--shadow-light);
+    display:flex;
     align-items:center;
     justify-content:center;
-    width:34px;
-    height:34px;
-    border-radius:10px;
-    background:linear-gradient(135deg, rgba(56,189,248,.2), rgba(139,92,246,.2));
-    border:1px solid rgba(56,189,248,.3);
-    color:var(--primary);
-    font-size:16px;
+    font-size:18px;
 }
 
-/* ================= DEVICES ================= */
+.card-head h2{
+    font-size:15px;
+    font-weight:700;
+    color:var(--ink);
+    letter-spacing:-.2px;
+}
+
+.card-head .tag{
+    margin-left:auto;
+    font-family:var(--font-mono);
+    font-size:10px;
+    letter-spacing:1.5px;
+    color:var(--muted);
+    text-transform:uppercase;
+    font-weight:600;
+    padding:4px 10px;
+    border-radius:100px;
+    background:var(--surface-sunken);
+}
+
+/* ════════════════
+   DEVICES
+   ════════════════ */
 
 .devices{
     display:grid;
     grid-template-columns:repeat(2,1fr);
-    gap:16px;
+    gap:18px;
 }
 
 .device{
     position:relative;
-    background:linear-gradient(135deg, #1a2740, #151f33);
-    border:1px solid var(--border);
-    border-radius:14px;
-    padding:20px;
     display:flex;
-    justify-content:space-between;
     align-items:center;
-    transition:.3s;
-    overflow:hidden;
-}
-
-.device::before{
-    content:"";
-    position:absolute;
-    inset:0;
-    background:linear-gradient(135deg, rgba(34,197,94,.08), transparent 50%);
-    opacity:0;
-    transition:.4s;
-    pointer-events:none;
-}
-
-.device.active::before{
-    opacity:1;
+    justify-content:space-between;
+    padding:22px 24px;
+    border-radius:var(--radius-md);
+    background:var(--surface);
+    box-shadow:
+        inset 2px 2px 6px var(--shadow-dark),
+        inset -2px -2px 6px var(--shadow-light);
+    transition:.4s cubic-bezier(.4,0,.2,1);
 }
 
 .device.active{
-    border-color:rgba(34,197,94,.5);
-    box-shadow:0 0 20px rgba(34,197,94,.15);
+    background:linear-gradient(145deg, #ecfdf5, #d1fae5);
+    box-shadow:
+        inset 2px 2px 6px rgba(16,185,129,.15),
+        inset -2px -2px 6px rgba(255,255,255,.9),
+        0 0 0 2px rgba(16,185,129,.2);
+}
+
+.device-info{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    flex:1;
+    min-width:0;
+}
+
+.device-num{
+    font-family:var(--font-mono);
+    font-size:10px;
+    font-weight:600;
+    color:var(--muted);
+    letter-spacing:1.5px;
+    text-transform:uppercase;
 }
 
 .device-name{
-    font-weight:600;
+    font-weight:700;
     font-size:14px;
-    color:#e2e8f0;
-    margin-bottom:6px;
+    color:var(--ink);
 }
 
 .device-state{
@@ -254,13 +330,10 @@ body{
     align-items:center;
     gap:6px;
     font-size:12px;
-    font-weight:500;
+    font-weight:600;
     color:var(--muted);
     transition:.3s;
-}
-
-.device-state.on{
-    color:var(--success);
+    margin-top:2px;
 }
 
 .device-state::before{
@@ -269,22 +342,28 @@ body{
     height:6px;
     border-radius:50%;
     background:currentColor;
-    opacity:.8;
 }
 
-/* ================= SWITCH ================= */
+.device-state.on{
+    color:var(--success);
+}
+
+/* ─── switch ─── */
 
 .switch{
     position:relative;
-    width:68px;
-    height:36px;
+    width:64px;
+    height:34px;
     border:0;
-    border-radius:30px;
-    background:linear-gradient(180deg, #334155, #1e293b);
+    border-radius:34px;
+    background:var(--surface-sunken);
     cursor:pointer;
-    transition:.35s cubic-bezier(.4,0,.2,1);
-    box-shadow:inset 0 2px 4px rgba(0,0,0,.5);
+    transition:.4s cubic-bezier(.4,0,.2,1);
+    box-shadow:
+        inset 3px 3px 6px var(--shadow-dark),
+        inset -3px -3px 6px var(--shadow-light);
     flex-shrink:0;
+    margin-right:12px;
 }
 
 .switch::after{
@@ -292,180 +371,214 @@ body{
     position:absolute;
     top:3px;
     right:3px;
-    width:30px;
-    height:30px;
+    width:28px;
+    height:28px;
     border-radius:50%;
-    background:linear-gradient(180deg, #f8fafc, #cbd5e1);
-    transition:.35s cubic-bezier(.4,0,.2,1);
-    box-shadow:0 2px 6px rgba(0,0,0,.4);
+    background:var(--surface-raised);
+    transition:.4s cubic-bezier(.4,0,.2,1);
+    box-shadow:
+        2px 2px 5px rgba(0,0,0,.12),
+        -1px -1px 3px rgba(255,255,255,.8);
 }
 
 .switch.on{
-    background:linear-gradient(180deg, #16a34a, #15803d);
-    box-shadow:inset 0 2px 4px rgba(0,0,0,.3), 0 0 20px rgba(34,197,94,.4);
+    background:var(--success);
+    box-shadow:
+        inset 3px 3px 6px rgba(5,150,105,.5),
+        inset -3px -3px 6px rgba(52,211,153,.3);
 }
 
 .switch.on::after{
-    right:35px;
+    right:33px;
+    background:#fff;
+    box-shadow:
+        2px 2px 6px rgba(0,0,0,.2),
+        -1px -1px 4px rgba(255,255,255,.9);
 }
 
 .switch:disabled{
-    opacity:.35;
+    opacity:.4;
     cursor:not-allowed;
 }
 
 .switch-label{
     position:absolute;
     left:9px;
-    top:9px;
-    font-size:11px;
+    top:8px;
+    font-family:var(--font-mono);
+    font-size:9px;
     font-weight:700;
-    color:#fff;
-    transition:.35s;
+    color:var(--muted);
+    letter-spacing:.5px;
+    transition:.3s;
     pointer-events:none;
     z-index:1;
 }
 
 .switch.on .switch-label{
+    color:#fff;
     left:auto;
-    right:10px;
+    right:9px;
 }
 
-/* ================= INFO GRID ================= */
+/* ════════════════
+   INFO GRID
+   ════════════════ */
 
 .info-grid{
     display:grid;
     grid-template-columns:repeat(3,1fr);
-    gap:14px;
+    gap:16px;
+    margin-bottom:20px;
 }
 
-.info-box{
+.info-card{
     position:relative;
-    background:linear-gradient(135deg, #1a2740, #151f33);
-    border:1px solid var(--border);
-    border-radius:14px;
-    padding:20px;
+    padding:22px 18px;
+    border-radius:var(--radius-md);
+    background:var(--surface);
+    box-shadow:
+        inset 2px 2px 6px var(--shadow-dark),
+        inset -2px -2px 6px var(--shadow-light);
     text-align:center;
-    transition:.3s;
     overflow:hidden;
 }
 
-.info-box::before{
-    content:"";
-    position:absolute;
-    top:0; left:0; right:0;
-    height:2px;
-    background:linear-gradient(90deg, transparent, var(--primary), transparent);
-    opacity:.6;
-}
-
-.info-box:hover{
-    border-color:var(--border-glow);
-    transform:translateY(-2px);
-}
-
-.info-box small{
+.info-card .lbl{
     display:block;
+    font-family:var(--font-mono);
+    font-size:10px;
+    letter-spacing:1.5px;
     color:var(--muted);
-    font-size:12px;
-    font-weight:500;
-    margin-bottom:10px;
+    text-transform:uppercase;
+    font-weight:600;
+    margin-bottom:12px;
 }
 
-.info-box strong{
+.info-card .val{
     display:block;
+    font-family:var(--font-mono);
     font-size:24px;
     font-weight:700;
-    background:linear-gradient(135deg, var(--primary), #a78bfa);
-    -webkit-background-clip:text;
-    -webkit-text-fill-color:transparent;
-    background-clip:text;
+    color:var(--ink);
+    letter-spacing:-.5px;
     font-variant-numeric:tabular-nums;
+    transition:.3s;
 }
 
-/* ================= CHART ================= */
+.info-card.blue .val{color:var(--accent)}
+.info-card.green .val{color:var(--success)}
+.info-card.orange .val{color:var(--warn)}
 
-.chart-container{
-    height:300px;
-    background:rgba(10,14,26,.5);
-    border:1px solid var(--border);
-    border-radius:14px;
-    padding:16px;
-    margin-top:16px;
+.info-card::before{
+    content:"";
+    position:absolute;
+    bottom:0; left:0; right:0;
+    height:3px;
+    opacity:0;
+    transition:.3s;
 }
 
-/* ================= LOG ================= */
+.info-card.blue::before{background:var(--accent)}
+.info-card.green::before{background:var(--success)}
+.info-card.orange::before{background:var(--warn)}
+
+.info-card:hover::before{opacity:1}
+
+/* ════════════════
+   CHART
+   ════════════════ */
+
+.chart-wrap{
+    padding:22px;
+    border-radius:var(--radius-md);
+    background:var(--surface);
+    box-shadow:
+        inset 3px 3px 8px var(--shadow-dark),
+        inset -3px -3px 8px var(--shadow-light);
+    height:320px;
+    position:relative;
+}
+
+/* ════════════════
+   LOG
+   ════════════════ */
 
 .log{
-    background:linear-gradient(180deg, #060a14, #0a0e1a);
-    border:1px solid var(--border);
-    border-radius:12px;
-    padding:16px;
-    height:220px;
+    padding:18px 22px;
+    height:200px;
     overflow-y:auto;
     direction:ltr;
     text-align:left;
-    font-family:'Consolas','Monaco',monospace;
+    font-family:var(--font-mono);
     font-size:12px;
     line-height:1.9;
-    color:#94a3b8;
+    color:var(--ink-2);
+    border-radius:var(--radius-md);
+    background:var(--surface);
+    box-shadow:
+        inset 3px 3px 8px var(--shadow-dark),
+        inset -3px -3px 8px var(--shadow-light);
     scrollbar-width:thin;
-    scrollbar-color:var(--border-glow) transparent;
+    scrollbar-color:var(--shadow-dark) transparent;
 }
 
-.log::-webkit-scrollbar{
-    width:8px;
-}
-
-.log::-webkit-scrollbar-track{
-    background:transparent;
-}
-
+.log::-webkit-scrollbar{width:8px}
 .log::-webkit-scrollbar-thumb{
-    background:var(--border-glow);
+    background:var(--shadow-dark);
     border-radius:4px;
 }
 
-.log .err{color:#f87171}
-.log .warn{color:#fbbf24}
-.log .ok{color:#4ade80}
-.log .dbg{color:#7dd3fc}
+.log .err{color:#dc2626;font-weight:600}
+.log .warn{color:#d97706;font-weight:600}
+.log .ok{color:#059669;font-weight:600}
+.log .dbg{color:#2563eb;font-weight:500}
 
-/* ================= FOOTER ================= */
+/* ════════════════
+   FOOTER
+   ════════════════ */
 
 .footer{
     text-align:center;
-    padding:16px;
+    padding:24px;
+    font-family:var(--font-mono);
+    font-size:11px;
     color:var(--muted);
-    font-size:12px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    font-weight:600;
 }
 
-/* ================= RESPONSIVE ================= */
+/* ════════════════
+   RESPONSIVE
+   ════════════════ */
 
-@media(max-width:700px){
-    body{padding:14px}
-    .header{padding:22px 20px}
-    .header h1{font-size:19px}
+@media(max-width:720px){
+    body{padding:20px 14px}
+    .header{flex-direction:column;align-items:flex-start;gap:16px}
     .devices{grid-template-columns:1fr}
     .info-grid{grid-template-columns:1fr}
-    .chart-container{height:240px}
-    .section{padding:18px}
+    .chart-wrap{height:260px}
+    .card{padding:20px}
+    .status-cluster{width:100%}
+    .status-chip{flex:1;justify-content:center;padding:10px 14px}
+    .brand-text h1{font-size:17px}
 }
 
-/* ================= ANIMATIONS ================= */
+/* ════════════════
+   ANIMATIONS
+   ════════════════ */
 
-@keyframes fadeIn{
-    from{opacity:0;transform:translateY(8px)}
+@keyframes slideUp{
+    from{opacity:0;transform:translateY(16px)}
     to{opacity:1;transform:translateY(0)}
 }
 
-.section{
-    animation:fadeIn .5s ease-out;
-}
-
-.section:nth-child(2){animation-delay:.05s}
-.section:nth-child(3){animation-delay:.1s}
-.section:nth-child(4){animation-delay:.15s}
+.header{animation:slideUp .5s ease-out backwards}
+.card{animation:slideUp .6s ease-out backwards}
+.card:nth-of-type(1){animation-delay:.05s}
+.card:nth-of-type(2){animation-delay:.12s}
+.card:nth-of-type(3){animation-delay:.2s}
 
 @media(prefers-reduced-motion:reduce){
     *,*::before,*::after{
@@ -480,34 +593,46 @@ body{
 
 <div class="container">
 
-<!-- ================= HEADER ================= -->
+<!-- ═══ HEADER ═══ -->
 <div class="header">
-    <h1>پنل کنترل و مانیتورینگ صنعتی</h1>
-    <div class="subtitle">Project 113 — MQTT / Real-time Control</div>
-
-    <div class="status-bar">
-        <div class="status-pill" id="brokerPill">
-            <span class="dot" id="connectionDot"></span>
-            <span id="connectionText">در حال اتصال به بروکر...</span>
+    <div class="brand">
+        <div class="brand-mark"><span>113</span></div>
+        <div class="brand-text">
+            <h1>پنل کنترل صنعتی</h1>
+            <p>MQTT · Real-time</p>
         </div>
-        <div class="status-pill" id="lvPill">
-            <span class="dot pending" id="lvDot"></span>
-            <span id="lvText">کنترلر: در انتظار Heartbeat...</span>
+    </div>
+
+    <div class="status-cluster">
+        <div class="status-chip" id="brokerChip">
+            <span class="pulse" id="connectionDot"></span>
+            <div>
+                <div class="label">Broker</div>
+                <span id="connectionText">در حال اتصال...</span>
+            </div>
+        </div>
+        <div class="status-chip pending" id="lvChip">
+            <span class="pulse pending" id="lvDot"></span>
+            <div>
+                <div class="label">Controller</div>
+                <span id="lvText">در انتظار...</span>
+            </div>
         </div>
     </div>
 </div>
 
-<!-- ================= DEVICES ================= -->
-<div class="section">
-    <h2 class="section-title">
-        <span class="icon">⚡</span>
-        کنترل تجهیزات
-    </h2>
+<!-- ═══ DEVICES ═══ -->
+<div class="card">
+    <div class="card-head">
+        <div class="badge">⚡</div>
+        <h2>کنترل تجهیزات</h2>
+        <span class="tag">4 Outputs</span>
+    </div>
 
     <div class="devices">
-
         <div class="device" id="device0">
-            <div>
+            <div class="device-info">
+                <div class="device-num">CH · 01</div>
                 <div class="device-name">دستگاه ۱</div>
                 <div class="device-state" id="state1">خاموش</div>
             </div>
@@ -517,7 +642,8 @@ body{
         </div>
 
         <div class="device" id="device1">
-            <div>
+            <div class="device-info">
+                <div class="device-num">CH · 02</div>
                 <div class="device-name">دستگاه ۲</div>
                 <div class="device-state" id="state2">خاموش</div>
             </div>
@@ -527,7 +653,8 @@ body{
         </div>
 
         <div class="device" id="device2">
-            <div>
+            <div class="device-info">
+                <div class="device-num">CH · 03</div>
                 <div class="device-name">دستگاه ۳</div>
                 <div class="device-state" id="state3">خاموش</div>
             </div>
@@ -537,7 +664,8 @@ body{
         </div>
 
         <div class="device" id="device3">
-            <div>
+            <div class="device-info">
+                <div class="device-num">CH · 04</div>
                 <div class="device-name">دستگاه ۴</div>
                 <div class="device-state" id="state4">خاموش</div>
             </div>
@@ -545,49 +673,48 @@ body{
                 <span class="switch-label">OFF</span>
             </button>
         </div>
-
     </div>
 </div>
 
-<!-- ================= MONITORING ================= -->
-<div class="section">
-    <h2 class="section-title">
-        <span class="icon">📊</span>
-        مانیتورینگ داده
-    </h2>
+<!-- ═══ MONITORING ═══ -->
+<div class="card">
+    <div class="card-head">
+        <div class="badge">📊</div>
+        <h2>مانیتورینگ داده</h2>
+        <span class="tag">Live</span>
+    </div>
 
     <div class="info-grid">
-        <div class="info-box">
-            <small>مقدار فعلی</small>
-            <strong id="currentValue">---</strong>
+        <div class="info-card blue">
+            <span class="lbl">Current</span>
+            <span class="val" id="currentValue">—</span>
         </div>
-        <div class="info-box">
-            <small>حداقل</small>
-            <strong id="minValue">---</strong>
+        <div class="info-card green">
+            <span class="lbl">Minimum</span>
+            <span class="val" id="minValue">—</span>
         </div>
-        <div class="info-box">
-            <small>حداکثر</small>
-            <strong id="maxValue">---</strong>
+        <div class="info-card orange">
+            <span class="lbl">Maximum</span>
+            <span class="val" id="maxValue">—</span>
         </div>
     </div>
 
-    <div class="chart-container">
+    <div class="chart-wrap">
         <canvas id="chart"></canvas>
     </div>
 </div>
 
-<!-- ================= LOG ================= -->
-<div class="section">
-    <h2 class="section-title">
-        <span class="icon">📡</span>
-        گزارش ارتباط
-    </h2>
+<!-- ═══ LOG ═══ -->
+<div class="card">
+    <div class="card-head">
+        <div class="badge">📡</div>
+        <h2>گزارش ارتباط</h2>
+        <span class="tag">Console</span>
+    </div>
     <div class="log" id="log"></div>
 </div>
 
-<div class="footer">
-    Project 113 — MQTT Control Panel
-</div>
+<div class="footer">Project 113 · MQTT Control</div>
 
 </div>
 
@@ -771,14 +898,14 @@ function updateButtons(){
 
 function setConnection(connected){
     const dot = document.getElementById("connectionDot");
-    const pill = document.getElementById("brokerPill");
+    const chip = document.getElementById("brokerChip");
     const text = document.getElementById("connectionText");
 
     dot.classList.toggle("online",connected);
-    pill.classList.toggle("online",connected);
-    pill.classList.toggle("offline",!connected);
+    chip.classList.toggle("online",connected);
+    chip.classList.toggle("offline",!connected);
 
-    text.innerText = connected ? "متصل به MQTT Broker" : "ارتباط با بروکر قطع است";
+    text.innerText = connected ? "متصل" : "قطع";
 
     updateButtons();
 }
@@ -790,22 +917,22 @@ function setConnection(connected){
 function updateLabviewStatus(){
     const dot  = document.getElementById("lvDot");
     const text = document.getElementById("lvText");
-    const pill = document.getElementById("lvPill");
+    const chip = document.getElementById("lvChip");
 
     dot.classList.remove("online","pending");
-    pill.classList.remove("online","pending","offline");
+    chip.classList.remove("online","pending","offline");
 
     if(lvOnline){
         dot.classList.add("online");
-        pill.classList.add("online");
-        text.innerText = "کنترلر: متصل ✓";
+        chip.classList.add("online");
+        text.innerText = "متصل";
     }else if(lastHeartbeatTime === 0){
         dot.classList.add("pending");
-        pill.classList.add("pending");
-        text.innerText = "کنترلر: در انتظار Heartbeat...";
+        chip.classList.add("pending");
+        text.innerText = "در انتظار...";
     }else{
-        pill.classList.add("offline");
-        text.innerText = "کنترلر: قطع ✗";
+        chip.classList.add("offline");
+        text.innerText = "قطع";
     }
 }
 
@@ -903,7 +1030,7 @@ function receiveData(raw){
 function connectMQTT(){
     if(typeof mqtt === "undefined"){
         log("MQTT.js library not loaded","err");
-        document.getElementById("connectionText").innerText = "کتابخانه MQTT بارگذاری نشده است";
+        document.getElementById("connectionText").innerText = "بدون کتابخانه";
         return;
     }
     log("Connecting to Broker...");
@@ -955,24 +1082,27 @@ function connectMQTT(){
 function initializeChart(){
     if(typeof Chart === "undefined"){ log("Chart.js not loaded","err"); return; }
 
-    Chart.defaults.font.family = "'Vazirmatn', Tahoma, sans-serif";
-    Chart.defaults.color = "#94a3b8";
+    Chart.defaults.font.family = "'Space Grotesk', 'Vazirmatn', monospace";
+    Chart.defaults.color = "#8895a8";
 
     const ctx = document.getElementById("chart").getContext("2d");
-    const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-    gradient.addColorStop(0, "rgba(56,189,248,0.4)");
-    gradient.addColorStop(1, "rgba(56,189,248,0.02)");
+    const gradient = ctx.createLinearGradient(0, 0, 0, 320);
+    gradient.addColorStop(0, "rgba(59,130,246,0.18)");
+    gradient.addColorStop(1, "rgba(59,130,246,0.01)");
 
     chart = new Chart(ctx,{
         type:"line",
         data:{ labels:[], datasets:[{
-            label:"Data",
+            label:"DATA",
             data:[],
-            borderColor:"#38bdf8",
+            borderColor:"#3b82f6",
             backgroundColor:gradient,
-            borderWidth:2.5,
+            borderWidth:2,
             pointRadius:0,
             pointHoverRadius:5,
+            pointHoverBackgroundColor:"#3b82f6",
+            pointHoverBorderColor:"#fff",
+            pointHoverBorderWidth:2,
             tension:0.35,
             fill:true
         }]},
@@ -980,38 +1110,36 @@ function initializeChart(){
             responsive:true,
             maintainAspectRatio:false,
             animation:false,
-            interaction:{
-                intersect:false,
-                mode:"index"
-            },
+            interaction:{ intersect:false, mode:"index" },
             scales:{
                 x:{
-                    ticks:{ color:"#64748b", maxTicksLimit:8, font:{size:11} },
-                    grid:{ color:"rgba(36,52,82,.5)", drawBorder:false }
+                    ticks:{ color:"#8895a8", maxTicksLimit:8, font:{size:10} },
+                    grid:{ color:"rgba(197,205,217,.3)", drawBorder:false }
                 },
                 y:{
-                    ticks:{ color:"#64748b", font:{size:11} },
-                    grid:{ color:"rgba(36,52,82,.5)", drawBorder:false }
+                    ticks:{ color:"#8895a8", font:{size:10} },
+                    grid:{ color:"rgba(197,205,217,.3)", drawBorder:false }
                 }
             },
             plugins:{
                 legend:{
                     labels:{
-                        color:"#cbd5e1",
-                        font:{size:12,weight:"500"},
+                        color:"#4a5568",
+                        font:{size:11,weight:"600",family:"'Space Grotesk', monospace"},
                         usePointStyle:true,
                         pointStyle:"circle"
                     }
                 },
                 tooltip:{
-                    backgroundColor:"rgba(15,23,42,.95)",
-                    borderColor:"#2f4a75",
+                    backgroundColor:"rgba(31,42,58,.95)",
+                    borderColor:"rgba(59,130,246,.4)",
                     borderWidth:1,
-                    titleColor:"#e2e8f0",
-                    bodyColor:"#cbd5e1",
+                    titleColor:"#93c5fd",
+                    bodyColor:"#f1f5f9",
                     padding:12,
                     cornerRadius:8,
-                    displayColors:false
+                    displayColors:false,
+                    titleFont:{weight:"700",family:"'Space Grotesk', monospace"}
                 }
             }
         }
