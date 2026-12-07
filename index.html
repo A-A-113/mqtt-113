@@ -258,7 +258,7 @@ body{
 }
 
 .card-head .tag{
-    margin-left:auto;
+    margin-right:auto;
     font-family:var(--font-mono);
     font-size:10px;
     letter-spacing:1.5px;
@@ -300,6 +300,16 @@ body{
         inset 2px 2px 6px rgba(16,185,129,.15),
         inset -2px -2px 6px rgba(255,255,255,.9),
         0 0 0 2px rgba(16,185,129,.2);
+}
+
+.device.locked{
+    opacity:.55;
+    filter:saturate(.4);
+    transition:.4s;
+}
+
+.device.locked .switch{
+    cursor:not-allowed;
 }
 
 .device-info{
@@ -501,40 +511,6 @@ body{
 }
 
 /* ════════════════
-   LOG
-   ════════════════ */
-
-.log{
-    padding:18px 22px;
-    height:200px;
-    overflow-y:auto;
-    direction:ltr;
-    text-align:left;
-    font-family:var(--font-mono);
-    font-size:12px;
-    line-height:1.9;
-    color:var(--ink-2);
-    border-radius:var(--radius-md);
-    background:var(--surface);
-    box-shadow:
-        inset 3px 3px 8px var(--shadow-dark),
-        inset -3px -3px 8px var(--shadow-light);
-    scrollbar-width:thin;
-    scrollbar-color:var(--shadow-dark) transparent;
-}
-
-.log::-webkit-scrollbar{width:8px}
-.log::-webkit-scrollbar-thumb{
-    background:var(--shadow-dark);
-    border-radius:4px;
-}
-
-.log .err{color:#dc2626;font-weight:600}
-.log .warn{color:#d97706;font-weight:600}
-.log .ok{color:#059669;font-weight:600}
-.log .dbg{color:#2563eb;font-weight:500}
-
-/* ════════════════
    FOOTER
    ════════════════ */
 
@@ -578,7 +554,6 @@ body{
 .card{animation:slideUp .6s ease-out backwards}
 .card:nth-of-type(1){animation-delay:.05s}
 .card:nth-of-type(2){animation-delay:.12s}
-.card:nth-of-type(3){animation-delay:.2s}
 
 @media(prefers-reduced-motion:reduce){
     *,*::before,*::after{
@@ -704,16 +679,6 @@ body{
     </div>
 </div>
 
-<!-- ═══ LOG ═══ -->
-<div class="card">
-    <div class="card-head">
-        <div class="badge">📡</div>
-        <h2>گزارش ارتباط</h2>
-        <span class="tag">Console</span>
-    </div>
-    <div class="log" id="log"></div>
-</div>
-
 <div class="footer">Project 113 · MQTT Control</div>
 
 </div>
@@ -764,19 +729,10 @@ let lvOnline = false;
 const HEARTBEAT_TIMEOUT_MS = 6000;
 
 // ======================================
-// LOG
+// CONSOLE-ONLY LOG (no UI)
 // ======================================
 
 function log(message, level){
-    const box = document.getElementById("log");
-    const time = new Date().toLocaleTimeString("fa-IR");
-    let cls = "";
-    if(level === "err") cls = "err";
-    else if(level === "warn") cls = "warn";
-    else if(level === "ok") cls = "ok";
-    else if(level === "dbg") cls = "dbg";
-    box.innerHTML += '<span class="'+cls+'">'+time+" | "+message+'</span><br>';
-    box.scrollTop = box.scrollHeight;
     if(level === "err")       console.error("[DEBUG]", message);
     else if(level === "warn") console.warn("[DEBUG]", message);
     else                      console.log("[DEBUG]", message);
@@ -874,16 +830,19 @@ function decodeBooleanArrayAuto(bytes){
 
 // ======================================
 // BUTTON DISPLAY
+// کلیدها فقط وقتی فعال که هم بروکر وصل باشه هم کنترلر آنلاین
 // ======================================
 
 function updateButtons(){
     const connected = client && client.connected;
+    const ready = connected && lvOnline;
+
     for(let i=0;i<4;i++){
         const button = document.getElementById("switch"+(i+1));
         const stateText = document.getElementById("state"+(i+1));
         const deviceCard = document.getElementById("device"+i);
 
-        button.disabled = !connected;
+        button.disabled = !ready;
         button.classList.toggle("on",states[i]);
         button.querySelector(".switch-label").innerText = states[i] ? "ON" : "OFF";
 
@@ -892,6 +851,7 @@ function updateButtons(){
 
         if(deviceCard){
             deviceCard.classList.toggle("active",states[i]);
+            deviceCard.classList.toggle("locked", !ready);
         }
     }
 }
@@ -934,6 +894,8 @@ function updateLabviewStatus(){
         chip.classList.add("offline");
         text.innerText = "قطع";
     }
+
+    updateButtons();
 }
 
 setInterval(function(){
@@ -961,7 +923,14 @@ function publishStates(){
 }
 
 function toggleDevice(index){
-    if(!client || !client.connected){ log("MQTT is not connected","err"); return; }
+    if(!client || !client.connected){
+        log("MQTT is not connected","err");
+        return;
+    }
+    if(!lvOnline){
+        log("کنترلر آنلاین نیست — فرمان ارسال نشد","warn");
+        return;
+    }
     states[index] = !states[index];
     updateButtons();
     publishStates();
